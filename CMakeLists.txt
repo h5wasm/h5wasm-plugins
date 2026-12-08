@@ -2,6 +2,7 @@ cmake_policy(SET CMP0079 NEW)
 cmake_minimum_required(VERSION 3.24)
 
 project (H5WASM_PLUGINS C)
+set_property(GLOBAL PROPERTY TARGET_SUPPORTS_SHARED_LIBS FALSE)
 
 include(FetchContent)
 
@@ -14,13 +15,29 @@ message(STATUS "CMAKE_MODULE_PATH: ${CMAKE_MODULE_PATH}")
 list(APPEND CMAKE_MODULE_PATH "${base_path}/dist")
 message(STATUS "CMAKE_MODULE_PATH: ${CMAKE_MODULE_PATH}")
 
-set (BASE_URL "https://github.com/usnistgov/libhdf5-wasm/releases/download/v0.6.0_4.0.23" CACHE STRING "")
-# set (BASE_URL "$ENV{HOME}/dev/libhdf5-wasm" CACHE STRING "")
+set (BASE_URL "https://github.com/usnistgov/libhdf5-wasm/releases/download/v0.7.0_7.0.1" CACHE STRING "")
+# set (BASE_URL "$ENV{HOME}/dev/h5wasm-project/hdf5/dist" CACHE STRING "")
+
+FetchContent_Declare(
+  zlib
+  GIT_REPOSITORY https://github.com/madler/zlib
+  GIT_TAG v1.3.1
+)
+if(NOT zlib_POPULATED)
+  FetchContent_MakeAvailable(zlib)
+endif()
+
+set (ZLIB_DIR ${zlib_SOURCE_DIR})
+set (ZLIB_INCLUDE_DIR ${zlib_SOURCE_DIR} CACHE STRING "" FORCE)
+set (ZLIB_LIBRARY ${zlib_BINARY_DIR}/libz.a CACHE STRING "" FORCE)
+# Add zlib include directories globally so blosc and other deps can find both zlib.h and zconf.h
+include_directories(${zlib_SOURCE_DIR} ${zlib_BINARY_DIR})
+find_package(ZLIB REQUIRED)
 
 FetchContent_Declare(
   libhdf5-wasm
-  URL ${BASE_URL}/HDF5-2.0.0-Emscripten.tar.gz
-  URL_HASH SHA256=d4dc6719ef164679728d9a50d6a4d97c826f563e22a40c4dec63e485b29781be
+  URL ${BASE_URL}/HDF5-2.3.0-Emscripten.tar.gz
+  URL_HASH SHA256=29e11a0eac648d0845d45f8f579ef1b3085c842b34aa215e403f6ce60658ae5b
 )
 if (NOT libhdf5-wasm_POPULATED)
   FetchContent_MakeAvailable(libhdf5-wasm)
@@ -73,22 +90,6 @@ if(NOT h5pl_POPULATED)
   )
 endif()
 
-FetchContent_Declare(
-  zlib
-  GIT_REPOSITORY https://github.com/madler/zlib
-  GIT_TAG v1.3.1
-)
-if(NOT zlib_POPULATED)
-  FetchContent_MakeAvailable(zlib)
-endif()
-
-set (ZLIB_DIR ${zlib_SOURCE_DIR})
-set (ZLIB_INCLUDE_DIR ${zlib_SOURCE_DIR} CACHE STRING "" FORCE)
-set (ZLIB_LIBRARY ${zlib_BINARY_DIR}/libz.a CACHE STRING "" FORCE)
-# Add zlib include directories globally so blosc and other deps can find both zlib.h and zconf.h
-include_directories(${zlib_SOURCE_DIR} ${zlib_BINARY_DIR})
-find_package(ZLIB REQUIRED)
-
 # the SZF library uses pkg_search_module to find zstd... with older pkg-config
 # it seems to need help finding it:
 set(ENV{PKG_CONFIG_PATH} "${zstd_BINARY_DIR}/lib")
@@ -99,7 +100,9 @@ include(${h5pl_SOURCE_DIR}/config/CacheURLs.cmake)
 
 set (PL_PACKAGE_NAME "PL")
 set (TGZPATH ${h5pl_SOURCE_DIR}/libs)
-# set (USE_SHARED_LIBS OFF CACHE BOOL "Use Shared Libraries" FORCE)
+set (USE_SHARED_LIBS OFF CACHE BOOL "Use Shared Libraries" FORCE)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build Shared Libraries" FORCE)
+set(BUILD_STATIC_LIBS ON CACHE BOOL "Build Static Libraries" FORCE)
 
 add_definitions(-DHAVE_ARPA_INET_H)
 add_definitions(-DZSTD_SUPPORT)
@@ -134,7 +137,7 @@ function(build_shared_plugin base_name plugin_libs plugin_depends external_libs)
   set(_plugin_name "libH5Z${base_name}.so")
   add_custom_target(h5${base_name}_shared ALL 
     COMMAND 
-      ${CMAKE_C_COMPILER} -sSIDE_MODULE=1 -sWASM_BIGINT -sSUPPORT_LONGJMP=emscripten ${plugin_libs} ${external_libs} -o ${_plugin_name}
+      ${CMAKE_C_COMPILER} -sSIDE_MODULE=1 -sSUPPORT_LONGJMP=emscripten ${plugin_libs} ${external_libs} -o ${_plugin_name}
     DEPENDS ${plugin_depends}
   )
   install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/${_plugin_name} DESTINATION ${PLUGIN_DIR})
