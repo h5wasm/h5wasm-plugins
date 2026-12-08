@@ -23,15 +23,8 @@
     "url": "https://github.com/h5wasm/h5wasm-plugins/issues"
   },
   "homepage": "https://github.com/h5wasm/h5wasm-plugins#readme",
-  "peerDependencies": {
-    "h5wasm": "^0.10.2"
-  },
-  "peerDependenciesMeta": {
-    "h5wasm": {
-      "optional": true
-    }
-  },
   "devDependencies": {
-    "h5wasm": "^0.10.2"
-  }
+    "h5wasm": "0.11.0"
+  },
+  "emscripten": "7.0.1"
 }
