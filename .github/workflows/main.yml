@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 env:
-  EM_VERSION: 4.0.23
+  EM_VERSION: 7.0.1
   EM_CACHE_FOLDER: 'emsdk-cache'
 
 jobs:
