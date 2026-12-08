@@ -26,7 +26,6 @@ _(h5wasm is a javascript/webassembly library for reading and writing HDF5 files 
 ## Installation
 `npm install h5wasm-plugins`
 
-(this will also install h5wasm >= 0.8.1)
 
 ## Included plugins
  - blosc
@@ -137,7 +136,7 @@ h5wasm.Module.get_plugin_search_paths()
 Dependencies:
  1. cmake >= 3.24
  2. make
- 3. emscripten, preferably version 3.1.68
+ 3. emscripten, preferably version 7.0.1
 
 To build the plugins to the `plugins` folder locally, run:
 
