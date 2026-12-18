@@ -71,13 +71,13 @@ jobs:
         run: |
           DATE=$(date +"%a %b %-d %Y")
           TARBALL=$(ls -t h5wasm*.tgz | head -n 1)
-          gh release view sid >/dev/null 2>&1 || gh release create sid --prerelease --title "sid" --notes ""
           gh release edit sid --notes "A persistent prerelease where build artifacts for the current tip will be deposited
 
           ## Last updated: $DATE"
           gh release upload sid "$TARBALL" --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
 
   publish:
     needs: build_and_test
