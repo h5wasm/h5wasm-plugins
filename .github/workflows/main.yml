@@ -15,11 +15,13 @@ env:
 jobs:
   build_and_test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup cache
         id: cache-system-libraries
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{env.EM_CACHE_FOLDER}}
           key: ${{env.EM_VERSION}}-${{ runner.os }}
@@ -40,7 +42,9 @@ jobs:
         run: |
           node test/test.mjs
       - name: Pack package
-        run: npm pack
+        run: |
+          rm -f *.tgz
+          npm pack
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
@@ -49,15 +53,29 @@ jobs:
             plugins
             test/test_files
             *.tgz
-      - name: Make package
-        run: npm pack
+
+  update_sid_release:
+    needs: build_and_test
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download package artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: plugins
       - name: Update sid release assets and text
         run: |
           DATE=$(date +"%a %b %-d %Y")
+          TARBALL=$(ls -t h5wasm*.tgz | head -n 1)
+          gh release view sid >/dev/null 2>&1 || gh release create sid --prerelease --title "sid" --notes ""
           gh release edit sid --notes "A persistent prerelease where build artifacts for the current tip will be deposited
 
           ## Last updated: $DATE"
-          gh release upload sid h5wasm*.tgz --clobber
+          gh release upload sid "$TARBALL" --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -68,17 +86,14 @@ jobs:
     permissions:
       id-token: write
       contents: read
-
     steps:
-    - name: Download package artifact
-      uses: actions/download-artifact@v8
-      with:
-        name: plugins
-
-    - uses: actions/setup-node@v6
-      with:
-        node-version: '24'
-        registry-url: 'https://registry.npmjs.org'
-
-    - name: Publish to npm
-      run: npm publish *.tgz --provenance --access public
+      - name: Download package artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: plugins
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Publish to npm
+        run: npm publish *.tgz --provenance --access public
